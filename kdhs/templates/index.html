@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kenya county health trends, 1989 to 2026</title>
+<meta name="description" content="Interactive trends and maps for 28 Kenya Demographic and Health Survey indicators across 47 counties, 1989 to 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F6F8F7; --surface:#fff; --rail:#EEF3F1; --ink:#14282B; --muted:#58696C; --line:#D9E2E0;
+  --accent:#0B6E66; --good:#0B7A6B; --bad:#B8480F; --neutral:#58696C;
+  --sans:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.45 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.layout{display:grid;grid-template-columns:316px minmax(0,1fr);max-width:1560px;margin:0 auto;min-height:100vh}
+
+/* ---------- rail ---------- */
+.rail{background:var(--rail);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow:auto;padding:20px 14px 28px}
+.brand h1{font:700 23px/1.15 var(--serif);margin:0 0 6px;letter-spacing:-.01em}
+.brand p{margin:0 4px 14px 0;color:var(--muted);font-size:12.5px}
+.search{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;margin-bottom:6px}
+.grp h3{font:600 12.5px/1.3 var(--sans);color:var(--muted);margin:16px 6px 4px}
+.ind{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;
+  padding:7px 8px;border-radius:6px;color:var(--ink);line-height:1.25}
+.ind:hover{background:#fff}
+.ind[aria-current="true"]{background:#fff;box-shadow:inset 3px 0 0 var(--accent);font-weight:600}
+.ind .nm{flex:1;min-width:0}
+.spark{flex:none;width:58px;height:20px;color:#8A9A9C}
+.ind[aria-current="true"] .spark{color:var(--accent)}
+.railtoggle{display:none}
+
+/* ---------- stage ---------- */
+.stage{padding:22px 28px 40px;min-width:0}
+.intro h2{font:700 32px/1.15 var(--serif);margin:0 0 4px;letter-spacing:-.015em}
+.intro p{margin:0;color:var(--muted);max-width:70ch}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi .lab{color:var(--muted);font-size:12.5px}
+.kpi .val{font:700 28px/1.15 var(--serif);margin:2px 0;letter-spacing:-.01em}
+.kpi .val small{font:500 13px var(--sans);color:var(--muted);margin-left:4px}
+.kpi .sub{color:var(--muted);font-size:12.5px}
+.kpi.good .val{color:var(--good)} .kpi.bad .val{color:var(--bad)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tabs button{border:0;background:#fff;padding:7px 18px;font-weight:500}
+.tabs button+button{border-left:1px solid var(--line)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.spacer{flex:1}
+.check{display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer;user-select:none}
+.check input{accent-color:var(--accent);width:15px;height:15px}
+.linkbtn{background:none;border:0;color:var(--accent);padding:2px 4px;text-decoration:underline;text-underline-offset:2px}
+
+.filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px 4px 8px;font-size:12.5px}
+.chip .dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.chip[aria-pressed="false"]{color:var(--muted)}
+.chip[aria-pressed="false"] .dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c)}
+.chip[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 9%,#fff)}
+.hl{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);padding-right:4px}
+.hl button{border:0;background:none;padding:0 5px;font-size:15px;line-height:1;color:var(--muted)}
+.cfind{padding:6px 9px;border:1px solid var(--line);border-radius:6px;width:190px}
+.flabel{color:var(--muted);font-size:12.5px}
+
+.chartwrap{position:relative;padding:6px 8px 0}
+#trendChart{height:clamp(360px,56vh,540px)}
+#mapChart{height:clamp(380px,62vh,600px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:2px 14px 12px;color:var(--muted);font-size:12.5px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{flex:none}
+
+.timeline{display:flex;align-items:center;gap:14px;padding:10px 14px 4px}
+.play{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:999px;padding:7px 16px 7px 12px;font-weight:500;min-width:96px}
+.play:hover{background:#0b1d20}
+.scrub{position:relative;flex:1;min-width:0;padding-bottom:18px;margin-right:22px}
+.scrub input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 0}
+.scrub .tk{position:absolute;bottom:0;transform:translateX(-50%);border:0;background:none;color:var(--muted);font-size:11.5px;padding:0 2px;white-space:nowrap}
+.scrub .tk:hover{color:var(--ink)}
+.timeline select{border:1px solid var(--line);border-radius:6px;padding:5px 6px;background:#fff}
+
+.rounds{display:flex;flex-wrap:wrap;gap:6px}
+.rchip{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 10px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.rchip i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.rchip i.p{background:transparent;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.rchip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rchip[aria-pressed="true"] i{background:#fff}
+.rchip[aria-pressed="true"] i.p{background:transparent;box-shadow:inset 0 0 0 1.5px #fff}
+.rchip:disabled{color:#A5B1B2;background:#F3F6F5;cursor:not-allowed}
+.rchip:disabled i{background:#CBD5D4;box-shadow:none}
+.maplevel{padding:8px 14px 0;color:var(--muted);font-size:12.5px;min-height:28px}
+
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:0}
+.rank{border-left:1px solid var(--line);padding:12px 14px 16px}
+.rank h4{margin:0 0 6px;font:600 13px var(--sans)}
+.rank h4:not(:first-child){margin-top:16px}
+.rk{display:grid;grid-template-columns:10px minmax(0,1fr) 62px 44px;align-items:center;gap:6px;width:100%;border:0;background:none;padding:4px 4px;border-radius:5px;text-align:left;font-size:12.5px}
+.rk:hover{background:#F1F5F4}
+.rk:disabled{cursor:default}
+.rk .dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.rk .dot.agg{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c)}
+.rk .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .b{height:6px;background:#E8EEED;border-radius:3px;overflow:hidden}
+.rk .b i{display:block;height:100%;background:var(--accent);opacity:.75}
+.rk .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+.rk.on{background:#E9F3F1}
+.rank .hint{color:var(--muted);font-size:12px;margin:10px 4px 0}
+
+.notes{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.notes summary{padding:12px 14px;cursor:pointer;font-weight:600}
+.notes .in{padding:0 14px 14px;color:var(--ink)}
+.notes h5{margin:14px 0 4px;font:600 13px var(--sans)}
+.notes table{border-collapse:collapse;width:100%;font-size:12.5px}
+.notes th,.notes td{text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.notes th{color:var(--muted);font-weight:500}
+.notes ul{margin:4px 0 0;padding-left:18px}
+.notes li{margin:3px 0;max-width:90ch}
+.foot{margin-top:18px;color:var(--muted);font-size:12.5px;max-width:95ch}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr}
+  .rail{position:static;height:auto;max-height:0;overflow:hidden;padding:0 14px;border-right:0;border-bottom:1px solid var(--line)}
+  .rail.open{max-height:72vh;overflow:auto;padding:14px}
+  .railtoggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:var(--rail);padding:12px 16px;text-align:left;font-weight:600}
+  .stage{padding:16px 14px 32px}
+  .intro h2{font-size:26px}
+  .kpis{gap:8px}
+  .mapgrid{grid-template-columns:1fr}
+  .rank{border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:640px){
+  .kpi{padding:9px 10px}.kpi .lab{font-size:11.5px}.kpi .val{font-size:19px}.kpi .val small{display:block;margin:0;font-size:11px}.kpi .sub{display:none}
+  .scrub .tk{display:none}.scrub{padding-bottom:0}.cfind{width:100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<button class="railtoggle" id="railToggle" aria-expanded="false" aria-controls="rail"><span id="railToggleLabel">Choose an indicator</span><span aria-hidden="true">&#9662;</span></button>
+<div class="layout">
+  <aside class="rail" id="rail" aria-label="Indicators">
+    <div class="brand">
+      <h1>Kenya county health trends</h1>
+      <p>28 indicators from the Kenya Demographic and Health Surveys, 1989 to 2026, across 47 counties.</p>
+    </div>
+    <label class="sr" for="indSearch">Search indicators</label>
+    <input class="search" id="indSearch" type="search" placeholder="Search indicators" autocomplete="off">
+    <nav id="indNav"></nav>
+  </aside>
+
+  <main class="stage">
+    <section class="intro">
+      <h2 id="indTitle"></h2>
+      <p id="indMeasure"></p>
+    </section>
+    <section class="kpis" id="kpis" aria-live="polite"></section>
+
+    <section class="panel">
+      <div class="bar">
+        <div class="tabs" role="tablist" aria-label="View">
+          <button role="tab" id="tabTrends" aria-selected="true">Trends</button>
+          <button role="tab" id="tabMap" aria-selected="false">Map</button>
+        </div>
+        <span class="spacer"></span>
+        <button class="linkbtn" id="resetBtn">Reset filters</button>
+      </div>
+
+      <div id="trendsUI">
+        <div class="filters">
+          <span class="flabel">Provinces</span>
+          <div class="chips" id="provChips"></div>
+        </div>
+        <div class="filters">
+          <label class="flabel" for="cFind">Highlight counties</label>
+          <input class="cfind" id="cFind" list="cList" placeholder="Type a county name" autocomplete="off">
+          <datalist id="cList"></datalist>
+          <div class="chips" id="hlChips"></div>
+          <span class="spacer"></span>
+          <label class="check"><input type="checkbox" id="optAgg" checked> Show provincial estimates</label>
+          <label class="check"><input type="checkbox" id="optMed" checked> Show county median</label>
+        </div>
+        <div class="timeline">
+          <button class="play" id="playBtn" aria-label="Play animation"></button>
+          <div class="scrub"><input type="range" id="scrubber" aria-label="Year" min="0" max="1" step="0.01" value="0"><div id="ticks"></div></div>
+          <label class="sr" for="speed">Speed</label>
+          <select id="speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select>
+        </div>
+        <div class="chartwrap"><div id="trendChart" role="img" aria-label="Animated line chart of the selected indicator by county"></div></div>
+        <div class="legend" id="trendLegend">
+          <span><svg width="22" height="10"><circle cx="11" cy="5" r="3.5" fill="none" stroke="#58696C" stroke-width="1.5"/></svg>Open marker: provincial or regional estimate shared by all counties in the province</span>
+          <span><svg width="22" height="10"><circle cx="11" cy="5" r="3.5" fill="#58696C"/></svg>Filled marker: county estimate</span>
+          <span><svg width="26" height="10"><line x1="1" y1="5" x2="25" y2="5" stroke="#14282B" stroke-width="2.4" stroke-dasharray="5 3"/></svg>Median of the counties shown (not a national estimate)</span>
+        </div>
+      </div>
+
+      <div id="mapUI" hidden>
+        <div class="filters">
+          <span class="flabel">Survey round</span>
+          <div class="rounds" id="roundChips"></div>
+          <span class="spacer"></span>
+          <button class="play" id="mapPlay" aria-label="Play through survey rounds"></button>
+        </div>
+        <div class="maplevel" id="mapLevel"></div>
+        <div class="mapgrid">
+          <div class="chartwrap"><div id="mapChart" role="img" aria-label="Choropleth map of Kenya counties for the selected indicator and survey round"></div></div>
+          <aside class="rank" id="rank" aria-label="Highest and lowest values"></aside>
+        </div>
+        <div class="legend">
+          <span><svg width="22" height="10"><circle cx="11" cy="5" r="3.5" fill="#0B6E66"/></svg>Round with county estimates</span>
+          <span><svg width="22" height="10"><circle cx="11" cy="5" r="3.5" fill="none" stroke="#0B6E66" stroke-width="1.5"/></svg>Round with provincial or regional estimates only</span>
+          <span>Colour scale is fixed across rounds so years are comparable. Click a county to highlight it.</span>
+        </div>
+      </div>
+    </section>
+
+    <details class="notes" id="notes">
+      <summary>About this indicator and the data</summary>
+      <div class="in" id="notesBody"></div>
+    </details>
+    <p class="foot">Compiled from Kenya Demographic and Health Survey reports (1989 to 2022) and the 2025-26 Mini DHS, as extracted into the supplied workbook. Survey rounds are placed at the middle of their label (2008-09 at 2008.5, 2025-26 at 2025.5). County boundaries are simplified for display.</p>
+  </main>
+</div>
+
+<script src="plotly.min.js"></script>
+<script>
+const D = __DATA__;
+</script>
+<script>
+(() => {
+'use strict';
+const R = D.rounds, C = D.counties, PROV = D.provinces, PCOL = D.provinceColors;
+const FONT = '"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
+const SERIF = '"Source Serif 4", Georgia, serif';
+const INK = '#14282B', MUTED = '#58696C', GRID = '#E4EBE9', ACCENT = '#0B6E66';
+const HLCOL = ['#E4572E', '#1B998B', '#6A4C93', '#E0A100', '#2E86AB', '#7CA82B', '#C03A8E', '#3B3B3B'];
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const IND = new Map(D.indicators.map(i => [i.id, i]));
+const codeIdx = new Map(C.map((c, i) => [c.code, i]));
+
+/* ---------- derived series per indicator ---------- */
+for (const ind of D.indicators) {
+  ind.avail = R.map((_, r) => ind.v.some(row => row[r] != null));
+  ind.rIdx = ind.avail.map((a, i) => a ? i : -1).filter(i => i >= 0);
+  ind.aggShare = R.map((_, r) => { let n = 0, a = 0; ind.v.forEach((row, i) => { if (row[r] != null) { n++; a += ind.a[i][r]; } }); return n ? a / n : null; });
+  ind.med = R.map((_, r) => median(ind.v.map(row => row[r]).filter(x => x != null)));
+  const all = ind.v.flat().filter(x => x != null);
+  ind.min = Math.min(...all); ind.max = Math.max(...all);
+  ind.t0 = R[ind.rIdx[0]].t; ind.t1 = R[ind.rIdx.at(-1)].t;
+}
+const fv = (ind, v) => v == null ? '–' : v.toFixed(ind.dec);
+const fu = (ind, v) => fv(ind, v) + (ind.unit === '%' ? '%' : '');
+const levelText = (ind, r) => { const l = ind.levels[r].level; return l.startsWith('Region') ? 'Regional estimate (former province), shared by all its counties' : l.startsWith('Province') ? 'Provincial estimate, shared by all its counties' : 'County estimate'; };
+
+/* ---------- state ---------- */
+const S = { id: 1, tab: 'trends', provs: new Set(PROV), hl: new Map(), showAgg: true, showMed: true, T: 0, playing: false, speed: 1, mapR: 0, mapPlaying: false };
+const cur = () => IND.get(S.id);
+
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (IND.has(+p.get('i'))) S.id = +p.get('i');
+  if (p.get('v') === 'map') S.tab = 'map';
+  const ind = cur();
+  const r = R.findIndex(x => x.label === p.get('r'));
+  S.mapR = (r >= 0 && ind.avail[r]) ? r : ind.rIdx.at(-1);
+  (p.get('c') || '').split(',').map(Number).filter(c => codeIdx.has(c)).slice(0, 8).forEach(c => addHl(c, true));
+  const pr = (p.get('p') || '').split(',').filter(x => PROV.includes(x));
+  if (pr.length) S.provs = new Set(pr);
+}
+function writeHash() {
+  const p = new URLSearchParams();
+  p.set('i', S.id); if (S.tab === 'map') { p.set('v', 'map'); p.set('r', R[S.mapR].label); }
+  if (S.hl.size) p.set('c', [...S.hl.keys()].join(','));
+  if (S.provs.size < PROV.length) p.set('p', [...S.provs].join(','));
+  history.replaceState(null, '', '#' + p.toString());
+}
+
+/* ---------- rail ---------- */
+function spark(ind) {
+  const pts = ind.rIdx.map(r => [R[r].t, ind.med[r]]);
+  const x0 = 1989, x1 = 2025.5, lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), sp = (hi - lo) || 1;
+  const xy = pts.map(([t, v]) => [2 + (t - x0) / (x1 - x0) * 54, 17 - (v - lo) / sp * 14]);
+  const last = xy.at(-1);
+  return `<svg class="spark" viewBox="0 0 58 20" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" points="${xy.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ')}"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.2" fill="currentColor"/></svg>`;
+}
+function buildRail() {
+  const q = $('#indSearch').value.trim().toLowerCase();
+  let html = '';
+  D.themes.forEach((title, ti) => {
+    const items = D.indicators.filter(i => i.theme === ti && (!q || i.name.toLowerCase().includes(q)));
+    if (!items.length) return;
+    html += `<div class="grp"><h3>${esc(title)}</h3>` + items.map(i =>
+      `<button class="ind" data-id="${i.id}" aria-current="${i.id === S.id}"><span class="nm">${esc(i.name)}</span>${spark(i)}</button>`).join('') + '</div>';
+  });
+  $('#indNav').innerHTML = html || '<p class="flabel" style="padding:8px">No indicator matches that search.</p>';
+}
+
+/* ---------- header, KPIs, notes ---------- */
+function rowsAt(ind, r) {
+  if (ind.aggShare[r] > .5) {                        // province-level round: one row per province
+    const seen = new Map();
+    C.forEach((c, i) => { const v = ind.v[i][r]; if (v != null && !seen.has(c.province)) seen.set(c.province, v); });
+    return { prov: true, rows: [...seen].map(([name, v]) => ({ name, province: name, v })) };
+  }
+  return { prov: false, rows: C.map((c, i) => ({ code: c.code, name: c.name, province: c.province, v: ind.v[i][r], agg: ind.a[i][r] })).filter(x => x.v != null) };
+}
+function renderHeader() {
+  const ind = cur();
+  $('#indTitle').textContent = ind.name;
+  $('#indMeasure').textContent = ind.measure;
+  $('#railToggleLabel').textContent = ind.name;
+  document.title = ind.name + ' | Kenya county health trends';
+  const r0 = ind.rIdx[0], r1 = ind.rIdx.at(-1), m0 = ind.med[r0], m1 = ind.med[r1], d = m1 - m0;
+  const unitSmall = ind.unit === '%' ? '' : `<small>${esc(ind.unit)}</small>`;
+  const dUnit = ind.unit === '%' ? ' pts' : '';
+  const sign = Math.abs(d) < Math.pow(10, -ind.dec) / 2 ? '' : d > 0 ? '+' : '−';
+  const better = ind.polarity * d;
+  const cls = ind.polarity === 0 || sign === '' ? '' : better > 0 ? 'good' : 'bad';
+  const last = rowsAt(ind, r1), rr = last.rows.sort((a, b) => a.v - b.v);
+  const lo = rr[0], hi = rr.at(-1);
+  $('#kpis').innerHTML = `
+    <div class="kpi"><div class="lab">Median county, ${esc(R[r1].label)}</div><div class="val">${fu(ind, m1)}${unitSmall}</div><div class="sub">Latest round with data</div></div>
+    <div class="kpi ${cls}"><div class="lab">Change since ${esc(R[r0].label)}</div><div class="val">${r0 === r1 ? '–' : sign + Math.abs(d).toFixed(ind.dec) + dUnit}${r0 === r1 ? '' : unitSmall}</div><div class="sub">Median county, ${esc(R[r0].label)} to ${esc(R[r1].label)}</div></div>
+    <div class="kpi"><div class="lab">Range across ${last.prov ? 'provinces' : 'counties'}, ${esc(R[r1].label)}</div><div class="val">${fv(ind, lo.v)} to ${fu(ind, hi.v)}</div><div class="sub">${esc(lo.name)} to ${esc(hi.name)}</div></div>`;
+  renderNotes();
+}
+function renderNotes() {
+  const ind = cur();
+  const rows = ind.rIdx.map(r => `<tr><td>${esc(R[r].label)}</td><td>${esc(ind.levels[r].table || '')}</td><td>${esc(ind.levels[r].level || '')}</td></tr>`).join('');
+  const missing = R.map((x, r) => ind.avail[r] ? null : x.label).filter(Boolean);
+  $('#notesBody').innerHTML = `
+    <h5>Source table and level by round</h5>
+    <table><thead><tr><th>Round</th><th>Source table</th><th>Published level</th></tr></thead><tbody>${rows}</tbody></table>
+    ${missing.length ? `<p class="flabel">No data for this indicator in: ${missing.map(esc).join(', ')}.</p>` : ''}
+    ${ind.notes.length ? `<h5>Notes for this indicator</h5><ul>${ind.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    <h5>Caveats for all indicators</h5><ul>${D.generalNotes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+    <p><button class="linkbtn" id="csvBtn">Download this indicator as CSV</button></p>`;
+  $('#csvBtn').onclick = downloadCsv;
+}
+function downloadCsv() {
+  const ind = cur(), out = [['indicator', 'county_code', 'county', 'province', 'survey_round', 'value', 'estimate_level', 'status']];
+  C.forEach((c, i) => R.forEach((rd, r) => {
+    const v = ind.v[i][r], s = ind.s[i][r];
+    const lvl = v == null ? '' : ind.a[i][r] ? ind.levels[r].level.startsWith('Region') ? 'region' : 'province' : 'county';
+    out.push([ind.name, c.code, c.name, c.province, rd.label, v == null ? '' : v, lvl, v != null ? '' : s === 1 ? 'not surveyed' : 'not available']);
+  }));
+  const csv = out.map(r => r.map(x => /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : x).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `kdhs_${ind.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- filters ---------- */
+function renderFilters() {
+  $('#provChips').innerHTML = PROV.map(p => {
+    const n = C.filter(c => c.province === p).length;
+    return `<button class="chip" style="--c:${PCOL[p]}" data-p="${esc(p)}" aria-pressed="${S.provs.has(p)}" title="Click to show only ${esc(p)}; click others to add them"><span class="dot"></span>${esc(p)} <span class="flabel">${n}</span></button>`;
+  }).join('');
+  $('#hlChips').innerHTML = [...S.hl].map(([code, col]) => {
+    const c = C[codeIdx.get(code)];
+    return `<span class="chip hl" style="--c:${col}"><span class="dot"></span>${esc(c.name)}<button data-rm="${code}" aria-label="Remove ${esc(c.name)}">×</button></span>`;
+  }).join('');
+  $('#optAgg').checked = S.showAgg; $('#optMed').checked = S.showMed;
+}
+function addHl(code, silent) {
+  if (S.hl.has(code) || S.hl.size >= HLCOL.length) return;
+  const used = new Set(S.hl.values());
+  S.hl.set(code, HLCOL.find(c => !used.has(c)));
+  if (!silent) changed();
+}
+function toggleHl(code) { if (S.hl.has(code)) { S.hl.delete(code); changed(); } else addHl(code); }
+function changed() { renderFilters(); writeHash(); S.tab === 'trends' ? renderTrends() : renderMap(); }
+
+/* ---------- TRENDS ---------- */
+const trendDiv = $('#trendChart');
+let series = [], trendReady = false, pending = false, wantT = null;
+
+function buildSeries(ind) {
+  const out = [];
+  C.forEach((c, i) => {
+    if (!S.provs.has(c.province)) return;
+    const ok = r => ind.v[i][r] != null && (S.showAgg || !ind.a[i][r]);
+    let first = -1, last = -1;
+    for (let r = 0; r < R.length; r++) if (ok(r)) { if (first < 0) first = r; last = r; }
+    if (first < 0) return;
+    const pts = [];
+    for (let r = first; r <= last; r++) {
+      if (!ind.avail[r]) continue;
+      pts.push({ t: R[r].t, v: ok(r) ? ind.v[i][r] : null, r, agg: ind.a[i][r] });
+    }
+    out.push({ code: c.code, name: c.name, province: c.province, pts });
+  });
+  out.sort((a, b) => (S.hl.has(a.code) ? 1 : 0) - (S.hl.has(b.code) ? 1 : 0));
+  if (S.showMed && out.length) {
+    const pts = [];
+    for (const r of ind.rIdx) {
+      const vals = [];
+      let aggN = 0;
+      C.forEach((c, i) => { if (S.provs.has(c.province) && ind.v[i][r] != null && (S.showAgg || !ind.a[i][r])) { vals.push(ind.v[i][r]); aggN += ind.a[i][r]; } });
+      if (vals.length) pts.push({ t: R[r].t, v: median(vals), r, agg: aggN / vals.length > .5 ? 1 : 0 });
+    }
+    if (pts.length) out.push({ median: true, name: 'Median of counties shown', pts });
+  }
+  return out;
+}
+
+function frameArrays(ser, T, ind) {
+  const A = { x: [], y: [], customdata: [], text: [], size: [], symbol: [] };
+  for (const s of ser) {
+    const x = [], y = [], cd = [], tx = [], sz = [], sy = [], hl = !s.median && S.hl.has(s.code);
+    const pts = s.pts; let k = 0;
+    for (; k < pts.length && pts[k].t <= T + 1e-9; k++) {
+      const p = pts[k];
+      x.push(p.t); y.push(p.v);
+      sz.push(p.v == null ? 0 : s.median ? 9 : hl ? 9 : 6.5);
+      sy.push(p.agg ? (s.median ? 'diamond-open' : 'circle-open') : (s.median ? 'diamond' : 'circle'));
+      const type = p.agg ? levelText(ind, p.r) : 'County estimate';
+      cd.push([s.median ? s.name : p.agg ? `${s.province} (all counties)` : s.name, R[p.r].label, s.median ? 'Unweighted median across the counties shown' : type]);
+      tx.push('');
+    }
+    if (k > 0 && k < pts.length && pts[k - 1].v != null && pts[k].v != null && T > pts[k - 1].t + 1e-9) {
+      const a = pts[k - 1], b = pts[k], f = (T - a.t) / (b.t - a.t);
+      x.push(T); y.push(a.v + (b.v - a.v) * f); sz.push(0); sy.push('circle');
+      cd.push([s.name, 'between surveys', 'Straight line between two surveys, not a survey value']); tx.push('');
+    }
+    if (hl && y.length && y[y.length - 1] != null) tx[tx.length - 1] = s.name;
+    A.x.push(x); A.y.push(y); A.customdata.push(cd); A.text.push(tx); A.size.push(sz); A.symbol.push(sy);
+  }
+  return A;
+}
+
+function yRange(ind) {
+  const lo = ind.min, hi = ind.max, sp = (hi - lo) || 1;
+  let y0 = lo - .06 * sp, y1 = hi + .08 * sp;
+  if (lo >= 0 && (lo < .4 * hi || y0 < 0)) y0 = 0;
+  if (ind.unit === '%' && hi >= 94) y1 = 102;
+  return [y0, y1];
+}
+function eraEnd(ind) {                                   // end of the provincial-only era, if any
+  const first = ind.rIdx.find(r => ind.aggShare[r] < .5);
+  if (first === undefined || first === ind.rIdx[0]) return null;
+  const prev = ind.rIdx[ind.rIdx.indexOf(first) - 1];
+  return (R[first].t + R[prev].t) / 2;
+}
+function frameLayout(ind, T) {
+  const shapes = [], ann = [];
+  const e = eraEnd(ind), x0 = ind.t0 - 1.2;
+  if (S.showAgg && e) {
+    shapes.push({ type: 'rect', xref: 'x', yref: 'paper', x0, x1: e, y0: 0, y1: 1, fillcolor: 'rgba(88,105,108,0.07)', line: { width: 0 }, layer: 'below' });
+    ann.push({ xref: 'x', yref: 'paper', x: x0 + .4, y: 1, xanchor: 'left', yanchor: 'top', showarrow: false, text: 'Provincial estimates only', font: { size: 11.5, color: MUTED, family: FONT } });
+  }
+  if (T < ind.t1 - 1e-6) shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: T, x1: T, y0: 0, y1: 1, line: { color: ACCENT, width: 1.4, dash: 'dot' } });
+  const hit = R.find(x => Math.abs(x.t - T) < 1e-6);
+  ann.push({ xref: 'paper', yref: 'paper', x: .995, y: .02, xanchor: 'right', yanchor: 'bottom', showarrow: false, text: hit ? hit.label : String(Math.floor(T + 1e-9)),
+    font: { size: 88, color: 'rgba(20,40,43,0.075)', family: SERIF } });
+  return { shapes, annotations: ann };
+}
+
+function renderTrends() {
+  const ind = cur();
+  series = buildSeries(ind);
+  const A = frameArrays(series, S.T, ind);
+  const traces = series.map((s, i) => {
+    const hl = !s.median && S.hl.has(s.code), dim = S.hl.size > 0;
+    const col = s.median ? INK : hl ? S.hl.get(s.code) : PCOL[s.province];
+    return {
+      type: 'scatter', mode: 'lines+markers+text', x: A.x[i], y: A.y[i], customdata: A.customdata[i], text: A.text[i], connectgaps: false,
+      showlegend: false, cliponaxis: false, textposition: 'middle right', textfont: { color: col, size: 12.5, family: FONT },
+      opacity: s.median || hl ? 1 : dim ? .17 : .78,
+      line: { color: col, width: s.median ? 2.6 : hl ? 3.6 : dim ? 1 : 1.6, dash: s.median ? 'dash' : 'solid' },
+      marker: { color: col, size: A.size[i], symbol: A.symbol[i], line: { width: s.median ? 1.8 : hl ? 2 : 1.4, color: col } },
+      hovertemplate: `<b>%{customdata[0]}</b><br>%{customdata[1]}: <b>%{y:.${ind.dec}f}</b>${ind.unit === '%' ? '%' : ''}<br>%{customdata[2]}<extra></extra>`,
+      hoverlabel: { bgcolor: '#fff', bordercolor: col, font: { color: INK, family: FONT, size: 12.5 } },
+    };
+  });
+  const small = innerWidth < 640;
+  const layout = Object.assign({
+    margin: { l: small ? 46 : 58, r: 14, t: 10, b: small ? 50 : 40 },
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: { family: FONT, size: 12.5, color: INK },
+    hovermode: 'closest', hoverdistance: 14, dragmode: false, showlegend: false,
+    xaxis: { range: [ind.t0 - 1.2, ind.t1 + (S.hl.size ? (small ? 9 : 7.5) : 1.4)], tickmode: 'array', tickvals: ind.rIdx.map(r => R[r].t), ticktext: ind.rIdx.map(r => R[r].label),
+      tickangle: small ? -55 : 0, gridcolor: GRID, zeroline: false, fixedrange: true, ticks: 'outside', ticklen: 4, tickcolor: '#B9C5C3', linecolor: '#B9C5C3' },
+    yaxis: { range: yRange(ind), title: { text: ind.axis, standoff: 8, font: { color: MUTED } }, gridcolor: GRID, zeroline: false, fixedrange: true, ticksuffix: ind.unit === '%' ? '%' : '' },
+  }, frameLayout(ind, S.T));
+  Plotly.react(trendDiv, traces, layout, { displayModeBar: false, responsive: true }).then(() => {
+    if (!trendReady) {
+      trendReady = true;
+      trendDiv.on('plotly_click', e => { const pt = e.points && e.points[0]; const s = pt && series[pt.curveNumber]; if (s && !s.median) toggleHl(s.code); });
+    }
+  });
+}
+function setT(T) {
+  const ind = cur();
+  S.T = Math.max(ind.t0, Math.min(ind.t1, T));
+  $('#scrubber').value = S.T;
+  if (pending) { wantT = S.T; return; }
+  pending = true;
+  const A = frameArrays(series, S.T, ind);
+  const idx = series.map((_, i) => i);
+  Plotly.update(trendDiv, { x: A.x, y: A.y, customdata: A.customdata, text: A.text, 'marker.size': A.size, 'marker.symbol': A.symbol }, frameLayout(ind, S.T), idx)
+    .then(() => { pending = false; if (wantT != null) { const t = wantT; wantT = null; setT(t); } }, () => { pending = false; });
+}
+
+/* playback (trends) */
+const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>';
+const ICON_PAUSE = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5h3v11H3zM8 1.5h3v11H8z" fill="currentColor"/></svg>';
+let raf = 0, last = 0;
+const DURATION = 7;                                      // seconds for the full time range at 1x
+function setPlayUi() {
+  $('#playBtn').innerHTML = (S.playing ? ICON_PAUSE + 'Pause' : ICON_PLAY + 'Play');
+  $('#playBtn').setAttribute('aria-label', S.playing ? 'Pause animation' : 'Play animation');
+}
+function stopPlay() { S.playing = false; cancelAnimationFrame(raf); setPlayUi(); }
+function startPlay() {
+  const ind = cur();
+  if (S.T >= ind.t1 - 1e-6) setT(ind.t0);
+  S.playing = true; setPlayUi(); last = performance.now();
+  const tick = now => {
+    if (!S.playing) return;
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    const ind = cur();
+    setT(S.T + dt * (ind.t1 - ind.t0) / DURATION * S.speed);
+    if (S.T >= ind.t1 - 1e-6) { stopPlay(); renderTrends(); return; }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+function buildTicks() {
+  const ind = cur(), span = ind.t1 - ind.t0, sc = $('#scrubber');
+  sc.min = ind.t0; sc.max = ind.t1; sc.value = S.T;
+  const pad = 8;                                         // thumb inset so labels line up with the thumb centre
+  $('#ticks').innerHTML = ind.rIdx.map(r => `<button class="tk" data-t="${R[r].t}" style="left:calc(${pad}px + (100% - ${2 * pad}px) * ${(R[r].t - ind.t0) / span})">${esc(R[r].label)}</button>`).join('');
+}
+
+/* ---------- MAP ---------- */
+const mapDiv = $('#mapChart');
+let mapReady = false, mapTimer = 0;
+const SCALES = {
+  '1': [[0, '#EEF6F1'], [.25, '#B5DCCB'], [.5, '#5FB5A0'], [.75, '#1F8A87'], [1, '#0B3C5D']],
+  '-1': [[0, '#FFF3E0'], [.3, '#FDC98B'], [.6, '#EC7A3A'], [1, '#8C2A0B']],
+  '0': [[0, '#F3F0F9'], [.35, '#C5B8E3'], [.7, '#7B62B8'], [1, '#32205E']],
+};
+function renderRoundChips() {
+  const ind = cur();
+  $('#roundChips').innerHTML = R.map((x, r) => `<button class="rchip" data-r="${r}" ${ind.avail[r] ? '' : 'disabled title="No data in this round"'} aria-pressed="${r === S.mapR}"><i class="${ind.aggShare[r] > .5 ? 'p' : ''}"></i>${esc(x.label)}</button>`).join('');
+}
+function renderRank() {
+  const ind = cur(), r = S.mapR, { prov, rows } = rowsAt(ind, r);
+  rows.sort((a, b) => b.v - a.v);
+  const row = x => `<button class="rk ${!prov && S.hl.has(x.code) ? 'on' : ''}" ${prov ? 'disabled' : `data-code="${x.code}"`} style="--c:${PCOL[x.province]}" title="${esc(x.name)}"><span class="dot ${x.agg ? 'agg' : ''}"></span><span class="n">${esc(x.name)}</span><span class="b"><i style="width:${Math.max(2, x.v / (ind.max || 1) * 100)}%"></i></span><span class="v">${fu(ind, x.v)}</span></button>`;
+  let html;
+  if (prov) html = `<h4>Provinces, ${esc(R[r].label)}</h4>${rows.map(row).join('')}<p class="hint">This round only published provincial figures, so every county in a province shares its value.</p>`;
+  else if (rows.length <= 10) html = `<h4>Counties, ${esc(R[r].label)}</h4>${rows.map(row).join('')}`;
+  else html = `<h4>Highest in ${esc(R[r].label)}</h4>${rows.slice(0, 5).map(row).join('')}<h4>Lowest in ${esc(R[r].label)}</h4>${rows.slice(-5).reverse().map(row).join('')}<p class="hint">Click a county to highlight it here and on the trend chart.</p>`;
+  $('#rank').innerHTML = html;
+}
+/* County polygons as plain filled scatter traces: no map tiles or CDN assets, works offline. */
+const POLY = new Map();
+let BOUNDS;
+(function prepPolygons() {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const f of D.geo.features) {
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    const lon = [], lat = [];
+    let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+    for (const poly of polys) for (const ring of poly) {
+      for (const [x, y] of ring) { lon.push(x); lat.push(y); bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); }
+      lon.push(null); lat.push(null);
+    }
+    x0 = Math.min(x0, bx0); x1 = Math.max(x1, bx1); y0 = Math.min(y0, by0); y1 = Math.max(y1, by1);
+    POLY.set(f.properties.code, { lon, lat, cx: (bx0 + bx1) / 2, cy: (by0 + by1) / 2 });
+  }
+  BOUNDS = { x: [x0 - .15, x1 + .15], y: [y0 - .15, y1 + .15] };
+})();
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function scaleColor(scale, f) {
+  f = Math.max(0, Math.min(1, f));
+  for (let i = 1; i < scale.length; i++) {
+    if (f <= scale[i][0]) {
+      const [p0, c0] = scale[i - 1], [p1, c1] = scale[i], k = (f - p0) / ((p1 - p0) || 1), a = hex2rgb(c0), b = hex2rgb(c1);
+      return 'rgb(' + a.map((x, j) => Math.round(x + (b[j] - x) * k)).join(',') + ')';
+    }
+  }
+  return scale[scale.length - 1][1];
+}
+let mapCurve = [];
+function renderMap() {
+  const ind = cur();
+  if (!ind.avail[S.mapR]) S.mapR = ind.rIdx.at(-1);
+  const r = S.mapR, share = ind.aggShare[r];
+  renderRoundChips(); renderRank();
+  $('#mapLevel').textContent = share > .5 ? (ind.levels[r].level.startsWith('Region') ? 'Regional estimates (former provinces): counties in a region share one value.' : 'Provincial estimates: counties in a province share one value.')
+    : share > 0 ? 'Mostly county estimates; a few counties carry a regional figure.' : 'County estimates.';
+  const scale = SCALES[String(ind.polarity)], span = (ind.max - ind.min) || 1, suffix = ind.unit === '%' ? '%' : '';
+  const traces = C.map((c, i) => {
+    const v = ind.v[i][r], p = POLY.get(c.code);
+    const tip = v == null
+      ? `<b>${esc(c.name)}</b><br>${esc(c.province)}<br>${ind.s[i][r] === 1 ? 'Not surveyed in this round' : 'No data in this round'}`
+      : `<b>${esc(c.name)}</b><br>${esc(c.province)}<br>${esc(R[r].label)}: <b>${v.toFixed(ind.dec)}${suffix}</b><br>${esc(ind.a[i][r] ? levelText(ind, r) : 'County estimate')}`;
+    return { type: 'scatter', mode: 'lines', x: p.lon, y: p.lat, fill: 'toself', fillcolor: v == null ? '#E6ECEB' : scaleColor(scale, (v - ind.min) / span),
+      line: { color: '#fff', width: .7 }, hoveron: 'fills', hoverinfo: 'text', text: tip, showlegend: false,
+      hoverlabel: { bgcolor: '#fff', bordercolor: '#B9C5C3', font: { color: INK, family: FONT, size: 12.5 }, align: 'left' } };
+  });
+  mapCurve = C.map(c => c.code);
+  traces.push({ type: 'scatter', mode: 'lines', x: D.provinceLines.lon, y: D.provinceLines.lat, line: { color: 'rgba(20,40,43,.55)', width: 1 }, hoverinfo: 'skip', showlegend: false });
+  for (const [code, col] of S.hl) {
+    const p = POLY.get(code), name = C[codeIdx.get(code)].name;
+    traces.push({ type: 'scatter', mode: 'lines', x: p.lon, y: p.lat, line: { color: col, width: 3.2 }, hoverinfo: 'skip', showlegend: false });
+    traces.push({ type: 'scatter', mode: 'text', x: [p.cx], y: [p.cy], text: [name], textfont: { size: 11.5, color: INK, family: FONT }, hoverinfo: 'skip', showlegend: false });
+  }
+  traces.push({ type: 'scatter', mode: 'markers', x: [null], y: [null], hoverinfo: 'skip', showlegend: false,
+    marker: { color: [ind.min, ind.max], cmin: ind.min, cmax: ind.max, colorscale: scale, showscale: true, size: 1,
+      colorbar: { thickness: 10, len: .62, x: .985, xanchor: 'right', y: .5, outlinewidth: 0, ticksuffix: suffix, tickfont: { size: 11.5, color: MUTED }, title: { text: ind.unit === '%' ? '' : ind.unit, font: { size: 11.5, color: MUTED } } } } });
+  const layout = {
+    margin: { l: 0, r: 0, t: 0, b: 0 }, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: { family: FONT, size: 12.5, color: INK },
+    dragmode: 'pan', hovermode: 'closest', showlegend: false,
+    xaxis: { range: BOUNDS.x, visible: false, constrain: 'domain', fixedrange: false },
+    yaxis: { range: BOUNDS.y, visible: false, scaleanchor: 'x', scaleratio: 1, constrain: 'domain', fixedrange: false },
+    annotations: [{ xref: 'paper', yref: 'paper', x: .02, y: .03, xanchor: 'left', yanchor: 'bottom', showarrow: false, text: R[r].label, font: { size: 76, color: 'rgba(20,40,43,0.10)', family: SERIF } }],
+  };
+  Plotly.react(mapDiv, traces, layout, { displayModeBar: 'hover', responsive: true, scrollZoom: true, displaylogo: false, modeBarButtons: [['zoomIn2d', 'zoomOut2d', 'resetScale2d']] }).then(() => {
+    if (!mapReady) { mapReady = true; mapDiv.on('plotly_click', e => { const p = e.points && e.points[0]; if (p && p.curveNumber < mapCurve.length) toggleHl(mapCurve[p.curveNumber]); }); }
+  });
+  setMapPlayUi();
+}
+function setMapPlayUi() {
+  $('#mapPlay').innerHTML = (S.mapPlaying ? ICON_PAUSE + 'Pause' : ICON_PLAY + 'Play');
+  $('#mapPlay').setAttribute('aria-label', S.mapPlaying ? 'Pause' : 'Play through survey rounds');
+}
+function stopMapPlay() { S.mapPlaying = false; clearInterval(mapTimer); setMapPlayUi(); }
+function startMapPlay() {
+  const ind = cur(); S.mapPlaying = true;
+  if (S.mapR === ind.rIdx.at(-1)) S.mapR = ind.rIdx[0];
+  writeHash(); renderMap();
+  mapTimer = setInterval(() => {
+    const k = ind.rIdx.indexOf(S.mapR);
+    if (k >= ind.rIdx.length - 1) { stopMapPlay(); return; }
+    S.mapR = ind.rIdx[k + 1]; writeHash(); renderMap();
+  }, 1500);
+}
+
+/* ---------- wiring ---------- */
+function selectIndicator(id) {
+  stopPlay(); stopMapPlay();
+  S.id = id; const ind = cur();
+  S.mapR = ind.rIdx.at(-1);
+  S.T = reduceMotion ? ind.t1 : ind.t0;
+  buildRail(); renderHeader(); renderFilters(); buildTicks(); writeHash();
+  $('#rail').classList.remove('open'); $('#railToggle').setAttribute('aria-expanded', 'false');
+  if (S.tab === 'trends') { renderTrends(); if (!reduceMotion) setTimeout(startPlay, 250); } else renderMap();
+}
+function setTab(tab) {
+  stopPlay(); stopMapPlay();
+  S.tab = tab;
+  $('#tabTrends').setAttribute('aria-selected', tab === 'trends'); $('#tabMap').setAttribute('aria-selected', tab === 'map');
+  $('#trendsUI').hidden = tab !== 'trends'; $('#mapUI').hidden = tab !== 'map';
+  writeHash();
+  if (tab === 'trends') { S.T = cur().t1; buildTicks(); renderTrends(); } else renderMap();
+}
+
+$('#indNav').addEventListener('click', e => { const b = e.target.closest('.ind'); if (b) selectIndicator(+b.dataset.id); });
+$('#indSearch').addEventListener('input', buildRail);
+$('#railToggle').addEventListener('click', () => { const o = $('#rail').classList.toggle('open'); $('#railToggle').setAttribute('aria-expanded', o); });
+$('#tabTrends').onclick = () => setTab('trends');
+$('#tabMap').onclick = () => setTab('map');
+$('#provChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return; const p = b.dataset.p;
+  if (S.provs.size === PROV.length) S.provs = new Set([p]);
+  else if (S.provs.has(p)) { S.provs.delete(p); if (!S.provs.size) S.provs = new Set(PROV); }
+  else S.provs.add(p);
+  stopPlay(); S.T = cur().t1; changed();
+});
+$('#hlChips').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) toggleHl(+b.dataset.rm); });
+$('#cList').innerHTML = C.map(c => `<option value="${esc(c.name)}">`).join('');
+$('#cFind').addEventListener('change', e => {
+  const m = C.find(c => c.name.toLowerCase() === e.target.value.trim().toLowerCase());
+  if (m) { addHl(m.code); e.target.value = ''; }
+});
+$('#optAgg').onchange = e => { S.showAgg = e.target.checked; stopPlay(); S.T = cur().t1; changed(); };
+$('#optMed').onchange = e => { S.showMed = e.target.checked; stopPlay(); S.T = cur().t1; changed(); };
+$('#resetBtn').onclick = () => { S.hl.clear(); S.provs = new Set(PROV); S.showAgg = S.showMed = true; stopPlay(); S.T = cur().t1; changed(); };
+$('#playBtn').onclick = () => S.playing ? stopPlay() : startPlay();
+$('#speed').onchange = e => { S.speed = +e.target.value; };
+$('#scrubber').addEventListener('input', e => { stopPlay(); setT(+e.target.value); });
+$('#ticks').addEventListener('click', e => { const b = e.target.closest('.tk'); if (b) { stopPlay(); setT(+b.dataset.t); } });
+$('#roundChips').addEventListener('click', e => { const b = e.target.closest('.rchip'); if (b && !b.disabled) { stopMapPlay(); S.mapR = +b.dataset.r; writeHash(); renderMap(); } });
+$('#mapPlay').onclick = () => S.mapPlaying ? stopMapPlay() : startMapPlay();
+$('#rank').addEventListener('click', e => { const b = e.target.closest('.rk[data-code]'); if (b) toggleHl(+b.dataset.code); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.tab === 'trends') buildTicks(); }, 150); });
+
+/* ---------- boot ---------- */
+readHash();
+const ind0 = cur();
+buildRail(); renderHeader(); renderFilters(); setPlayUi(); setMapPlayUi();
+$('#tabTrends').setAttribute('aria-selected', S.tab === 'trends'); $('#tabMap').setAttribute('aria-selected', S.tab === 'map');
+$('#trendsUI').hidden = S.tab !== 'trends'; $('#mapUI').hidden = S.tab !== 'map';
+S.T = ind0.t1;
+buildTicks();
+if (S.tab === 'map') renderMap();
+else { S.T = reduceMotion ? ind0.t1 : ind0.t0; buildTicks(); renderTrends(); if (!reduceMotion) setTimeout(startPlay, 500); }
+window.__kdhs = { S, selectIndicator, setTab, setT, toggleHl };
+})();
+</script>
+</body>
+</html>
