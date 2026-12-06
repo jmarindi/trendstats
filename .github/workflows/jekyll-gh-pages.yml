@@ -1,4 +1,4 @@
-name: Deploy KDHS Site to GitHub Pages
+name: Deploy TrendStats to GitHub Pages
 
 on:
   push:
@@ -30,7 +30,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "kdhs/site"
+          path: "."
 
       - name: Deploy to GitHub Pages
         id: deployment
