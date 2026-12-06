@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>East Africa FX Explorer</title>
+<meta name="description" content="Animated, filterable trendlines of {{ names }} currencies against the US dollar and the euro, {{ first }} to {{ last }}.">
+<link rel="stylesheet" href="style.css">
+<script>try{var t=localStorage.getItem('fx-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <div>
+    <p class="eyebrow">{{ names }} · {{ first }} – {{ last }}</p>
+    <h1>East Africa FX Explorer</h1>
+    <p class="sub">How local currencies fare against the US dollar and the euro. Press play, add countries to compare, and change the measure, frequency or period.</p>
+  </div>
+  <button id="theme" class="ghost" aria-label="Toggle light and dark theme">Theme</button>
+</header>
+
+<div class="layout">
+<aside class="side" aria-label="Filters">
+  <h2 class="sh">Filters</h2>
+  <div class="fg"><span class="lbl">Countries · click to add or remove</span><div id="chips" class="chips" role="group"></div></div>
+  <div class="fg"><span class="lbl">Against</span><div id="bases" class="seg" role="group"></div></div>
+  <div class="fg"><label class="lbl" for="sel-measures">Measure</label><div id="measures"></div></div>
+  <div class="fg"><label class="lbl" for="sel-period">Period</label><div id="period"></div></div>
+  <div class="fg"><label class="lbl" for="sel-freqs">Frequency</label><div id="freqs"></div></div>
+  <div class="fg"><span class="lbl">Aggregate</span><div id="aggs" class="seg" role="group"></div></div>
+  <div class="fg"><label class="check"><input id="log" type="checkbox"> Log scale</label></div>
+  <button id="reset" class="ghost" type="button">Reset filters</button>
+</aside>
+<main>
+  <section id="kpis" class="kpis" aria-live="polite"></section>
+
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" data-tab="trend" aria-selected="true">Trendlines</button>
+    <button role="tab" data-tab="race">Race</button>
+    <button role="tab" data-tab="map">Map</button>
+    <button role="tab" data-tab="heat">Monthly heatmap</button>
+    <button role="tab" data-tab="data">Data</button>
+  </nav>
+
+  <section class="card">
+    <div id="tabopts" class="tabopts"></div>
+    <div id="stage" class="stage"></div>
+    <div id="overview" class="overview" aria-label="Drag to choose the period"></div>
+    <div class="play">
+      <button id="play" class="primary">▶ Play</button>
+      <button id="restart" class="ghost" aria-label="Restart" title="Restart">↺</button>
+      <input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Timeline position">
+      <label class="speed">Speed
+        <select id="speed"><option value="16000">Slow</option><option value="9000" selected>Normal</option><option value="4000">Fast</option></select>
+      </label>
+      <label class="check"><input id="annot" type="checkbox" checked> Annotations</label>
+      <label class="check"><input id="leaders" type="checkbox" checked> Leaders</label>
+    </div>
+    <ol id="events" class="events"></ol>
+    <div id="scorecard" class="scorecard"></div>
+  </section>
+
+  <section class="card notes">
+    <h2>About this data</h2>
+    <div id="about"></div>
+  </section>
+</main>
+</div>
+
+<footer>
+  Data: <a href="data/fx_daily.csv">daily rates CSV</a> · {{ n }} days · Built with Python (pandas, Jinja2) and D3.
+</footer>
+
+<div id="tip" class="tip" role="status"></div>
+<script>window.__FX__ = {{ blob | safe }};</script>
+<script src="vendor/d3.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
